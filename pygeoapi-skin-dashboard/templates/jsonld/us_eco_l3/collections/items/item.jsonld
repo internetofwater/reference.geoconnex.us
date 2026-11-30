@@ -1,0 +1,11 @@
+{
+    "@context": {
+        "schema": "https://schema.org/",
+        "gsp": "http://www.opengis.net/ont/geosparql#"
+    },
+    "@id": "{{ data['@id'] }}",
+    "@type": ["schema:Place", "schema:AdministrativeArea"],
+    "schema:name": "{{ data.us_l3name }}",
+    "schema:identifier": "{{ data.us_l3code }}",
+    "gsp:hasGeometry": {{ data['gsp:hasGeometry'] | to_json }}
+}
