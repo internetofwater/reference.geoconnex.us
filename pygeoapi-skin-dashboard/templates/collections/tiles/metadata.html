@@ -1,0 +1,158 @@
+{% extends "_base.html" %}
+{% block title %}{{ super() }} {{ data['title'] }} {% endblock %}
+{% block crumbs %}{{ super() }}
+
+/ <a href="/collections">{% trans %}Collections{% endtrans %}</a>
+/ <a href="/collections/{{ data['id'] }}">{{ data['title'] }}</a>
+/ <a href="/collections/{{ data['id'] }}/tiles">{% trans %}Tiles{% endtrans %}</a>
+/ <a href="/collections/{{ data['id'] }}/tiles/{{ data['tileset'] }}/metadata">Tile Metadata</a>
+{% endblock %}
+{% block body %}
+    {% set md = data['metadata'] %}
+    {% set url_keys = ['tiles', 'tilejson_url'] %}
+    {% set skip_keys = url_keys + ['vector_layers', 'name', 'description'] %}
+    <section id="collection">
+      <h1>{{ data['title'] }}</h1>
+      {% if data['description'] %}<p>{{ data['description'] }}</p>{% endif %}
+      {% if data['keywords'] %}
+      <p>
+        {% for kw in data['keywords'] %}
+          <span class="badge badge-info mt-1">{{ kw }}</span>
+        {% endfor %}
+      </p>
+      {% endif %}
+      <h4>{% trans %}Tileset{% endtrans %} {{ data['tileset'] }}</h4>
+
+      {# ---- Tile URLs ---- #}
+      {% if md['tiles'] or md['tilejson_url'] %}
+      <div class="card shadow mb-4">
+        <div class="card-header py-3">
+          <h6 class="m-0 font-weight-bold text-primary">{% trans %}Tile URLs{% endtrans %}</h6>
+        </div>
+        <div class="card-body">
+        {% set tile_urls = md['tiles'] if md['tiles'] is not string else [md['tiles']] %}
+        {% for tile_url in tile_urls or [] %}
+          {% set zxy = tile_url | replace('{tileMatrix}', '{z}') | replace('{tileRow}', '{y}') | replace('{tileCol}', '{x}') %}
+          <div class="mb-3">
+            <label class="font-weight-bold mb-1">{% trans %}OGC API Tiles template{% endtrans %}</label>
+            <div class="input-group">
+              <input type="text" class="form-control text-monospace" value="{{ tile_url }}" readonly>
+              <div class="input-group-append">
+                <button type="button" class="btn btn-primary" data-copy="{{ tile_url }}">{% trans %}Copy{% endtrans %}</button>
+              </div>
+            </div>
+          </div>
+          <div class="mb-3">
+            <label class="font-weight-bold mb-1">{% trans %}ZXY template{% endtrans %} <small class="text-muted">(MapLibre, Leaflet, QGIS)</small></label>
+            <div class="input-group">
+              <input type="text" class="form-control text-monospace" value="{{ zxy }}" readonly>
+              <div class="input-group-append">
+                <button type="button" class="btn btn-primary" data-copy="{{ zxy }}">{% trans %}Copy{% endtrans %}</button>
+              </div>
+            </div>
+          </div>
+        {% endfor %}
+        {% if md['tilejson_url'] %}
+          <div class="mb-3">
+            <label class="font-weight-bold mb-1"><a href="{{ md['tilejson_url'] }}">TileJSON</a></label>
+            <div class="input-group">
+              <input type="text" class="form-control text-monospace" value="{{ md['tilejson_url'] }}" readonly>
+              <div class="input-group-append">
+                <button type="button" class="btn btn-primary" data-copy="{{ md['tilejson_url'] }}">{% trans %}Copy{% endtrans %}</button>
+              </div>
+            </div>
+          </div>
+        {% endif %}
+        </div>
+      </div>
+      {% endif %}
+
+      {# ---- General properties ---- #}
+      <div class="card shadow mb-4">
+        <div class="card-header py-3">
+          <h6 class="m-0 font-weight-bold text-primary">{% trans %}Properties{% endtrans %}</h6>
+        </div>
+        <div class="card-body">
+          <dl class="row mb-0">
+            {% if md['name'] %}<dt class="col-sm-3">name</dt><dd class="col-sm-9 text-break">{{ md['name'] }}</dd>{% endif %}
+            {% if md['description'] %}<dt class="col-sm-3">description</dt><dd class="col-sm-9 text-break">{{ md['description'] }}</dd>{% endif %}
+            {% for key, value in md.items() if key not in skip_keys %}
+              <dt class="col-sm-3">{{ key }}</dt>
+              <dd class="col-sm-9 text-break">
+                {% if value is none %}
+                  <span class="text-muted">&mdash;</span>
+                {% elif key == 'bounds' and value | length == 4 %}
+                  <code>{{ value | map('round', 5) | join(', ') }}</code>
+                  <small class="text-muted">(minx, miny, maxx, maxy)</small>
+                {% elif key == 'center' and value is not string %}
+                  <code>{{ value | map('round', 5) | join(', ') }}</code>
+                {% elif value is mapping or (value is iterable and value is not string) %}
+                  <code>{{ value | tojson }}</code>
+                {% else %}
+                  <code>{{ value }}</code>
+                {% endif %}
+              </dd>
+            {% endfor %}
+          </dl>
+        </div>
+      </div>
+
+      {# ---- Vector layers ---- #}
+      {% if md['vector_layers'] %}
+      <div class="card shadow mb-4">
+        <div class="card-header py-3">
+          <h6 class="m-0 font-weight-bold text-primary">{% trans %}Vector layers{% endtrans %}</h6>
+        </div>
+        <div class="card-body">
+        {% for layer in md['vector_layers'] %}
+        <div class="mb-4">
+          <strong><code>{{ layer['id'] }}</code></strong>
+          <p class="text-muted small mb-1">
+            {% if layer['description'] %}{{ layer['description'] }} &middot; {% endif %}
+            {% trans %}zoom{% endtrans %} {{ layer['minzoom'] }}&ndash;{{ layer['maxzoom'] }}
+            &middot; {{ (layer['fields'] or {}) | length }} {% trans %}fields{% endtrans %}
+          </p>
+          {% if layer['fields'] %}
+          <table class="table table-sm table-striped">
+            <thead>
+              <tr><th>{% trans %}Field{% endtrans %}</th><th>{% trans %}Type{% endtrans %}</th></tr>
+            </thead>
+            <tbody>
+              {% for fname, ftype in layer['fields'].items() %}
+              <tr><td><code>{{ fname }}</code></td><td><span class="badge badge-secondary">{{ ftype }}</span></td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+          {% endif %}
+        </div>
+        {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+    </section>
+{% endblock %}
+{% block extrafoot %}
+    <script>
+      document.querySelectorAll('[data-copy]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var text = btn.getAttribute('data-copy');
+          var done = function () {
+            var label = btn.textContent;
+            btn.textContent = '✓';
+            setTimeout(function () { btn.textContent = label; }, 1200);
+          };
+          if (navigator.clipboard) {
+            navigator.clipboard.writeText(text).then(done);
+          } else {
+            var ta = document.createElement('textarea');
+            ta.value = text;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            ta.remove();
+            done();
+          }
+        });
+      });
+    </script>
+{% endblock %}

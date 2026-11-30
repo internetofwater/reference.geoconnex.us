@@ -2,8 +2,8 @@
 {% block title %}{{ super() }} {{ data['title'] }} {% endblock %}
 {% block crumbs %}{{ super() }}
 / <a href="{{ data['collections_path'] }}">{% trans %}Collections{% endtrans %}</a>
-/ <a href="../{{ data['id'] }}">{{ data['title'] }}</a>
-/ <a href="../{{ data['id'] }}/tiles">{% trans %}Tiles{% endtrans %}</a>
+/ <a href="{{ data['collections_path'] }}/{{ data['id'] }}">{{ data['title'] }}</a>
+/ <a href="{{ data['collections_path'] }}/{{ data['id'] }}/tiles">{% trans %}Tiles{% endtrans %}</a>
 {%- endblock %}
 {%- block extrahead %}
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.3.1/dist/leaflet.css" />
@@ -155,10 +155,20 @@
             maxZoom: {{ data['maxzoom'] }},
             indexMaxZoom: 5,
             getFeatureId: function(feat) {
-                return feat.properties.id || feat.properties.fid || feat.properties.uri;
+                return feat.properties.id || feat.properties.fid || feat.properties.uri || feat.properties.geoconnex_pid;
             },
             vectorTileLayerStyles: {
-                {{ data["id"] }}: function(properties, zoom) {
+                '{{ data["id"] }}': function(properties, zoom) {
+                    return {
+                        color: '#1B335F',
+                        fillColor: '#1B335F',
+                        weight: 0.25 + (zoom / 4),
+                        radius: Math.min(zoom / 4, 4),
+                        fill: true,
+                        fillOpacity: 0.1
+                    }
+                },
+                'us_eco_l3': function(properties, zoom) {
                     return {
                         color: '#1B335F',
                         fillColor: '#1B335F',
@@ -181,7 +191,7 @@
 
         var tilesPbfLayer = L.vectorGrid.protobuf(url, VectorTileOptions)
             .on('click', function(e) { // The .on method attaches an event handler
-                var uri = e.layer.properties.uri;
+                var uri = e.layer.properties.uri || e.layer.properties.geoconnex_pid;
                 L.popup()
                     .setContent(`<a href="${uri}">${uri}</a>`)
                     .setLatLng(e.latlng)
