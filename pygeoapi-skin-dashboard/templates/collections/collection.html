@@ -1,8 +1,8 @@
 {% extends "_base.html" %}
 {% block title %}{{ super() }} {{ data['title'] }} {% endblock %}
 {% block crumbs %}{{ super() }}
-/ <a href="../collections">Collections</a>
-/ <a href="./{{ data['id'] }}">{{ data['title'] }}</a>
+/ <a href="{{ data['collections_path'] }}">Collections</a>
+/ <a href="{{ data['collections_path'] }}/{{ data['id'] }}">{{ data['title'] }}</a>
 {% endblock %}
 
 {% set tile = namespace(url="") %}
@@ -114,10 +114,10 @@
             maxZoom: 10,
             indexMaxZoom: 5,
             getFeatureId: function(feat) {
-                return feat.properties.id || feat.properties.fid || feat.properties.uri;
+                return feat.properties.id || feat.properties.fid || feat.properties.uri || feat.properties.geoconnex_pid;
             },
             vectorTileLayerStyles: {
-                {{ data["id"] }}: function(properties, zoom) {
+                '{{ data["id"] }}': function(properties, zoom) {
                     return {
                         color: '#1B335F',
                         fillColor: '#1B335F',
@@ -126,7 +126,17 @@
                         fillOpacity: 0.1,
                         radius: Math.min(zoom / 4, 4) 
                     }
-                }
+                },
+                'us_eco_l3': function(properties, zoom) {
+                    return {
+                        color: '#1B335F',
+                        fillColor: '#1B335F',
+                        weight: 0.25 + (zoom / 4),
+                        radius: Math.min(zoom / 4, 4),
+                        fill: true,
+                        fillOpacity: 0.1
+                    }
+                },
             }
         };
 
@@ -140,8 +150,7 @@
 
         var tilesPbfLayer = L.vectorGrid.protobuf(url, VectorTileOptions)
             .on('click', function(e) { // The .on method attaches an event handler
-                console.log(e);
-                var uri = e.layer.properties.uri;
+                var uri = e.layer.properties.uri || e.layer.properties.geoconnex_pid;
                 L.popup()
                     .setContent(`<a href="${uri}">${uri}</a>`)
                     .setLatLng(e.latlng)
