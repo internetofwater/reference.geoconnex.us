@@ -735,6 +735,37 @@ resources:
         table: places
         disable_at_z: 0
 
+  ecoregions/level_3:
+    type: collection
+    title: Level III Ecoregions
+    description: EPA Level III ecoregions of the conterminous United States
+    keywords:
+      - Ecoregions
+      - EPA
+    templates: 
+      path: /pygeoapi/pygeoapi/templates/jsonld/us_eco_l3
+    links:
+      - <<: *data_link
+        title: Geographic data source
+        href: https://www.epa.gov/eco-research/level-iii-and-iv-ecoregions-continental-united-states
+      - <<: *data_link
+        title: ETL process
+        href: https://github.com/internetofwater/ref_ecoregions
+    extents: *extents
+    flask-cache: *flask-cache
+    formatters: *default-formatters
+    providers:
+      - <<: *provider_defaults
+        id_field: us_l3code
+        title_field: us_l3name
+        uri_field: geoconnex_pid
+        table: us_eco_l3
+      - <<: *tile_defaults
+        id_field: us_l3code
+        uri_field: geoconnex_pid
+        table: us_eco_l3
+        disable_at_z: 0
+
   intersector:
     type: process
     processor:
